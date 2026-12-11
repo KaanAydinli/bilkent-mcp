@@ -48,9 +48,17 @@ never taken as arguments.
 
 ## Security
 
-The login is encrypted with XChaCha20-Poly1305: the key in `~/.local/share/bilkent-mcp/secret.key`,
-the ciphertext in `~/.config/bilkent-mcp/credentials` (both 0600, in different directories, so one
-leaked file reveals nothing). The program only talks to `signin.bilkent.edu.tr`,
+The login is encrypted with XChaCha20-Poly1305 and the key is kept apart from it:
+
+| OS | Encrypted login | Key |
+| -- | --------------- | --- |
+| macOS | `~/Library/Application Support/bilkent-mcp/credentials` | Keychain (other apps get a prompt) |
+| Linux | `~/.config/bilkent-mcp/credentials` | `~/.local/share/bilkent-mcp/secret.key` |
+| Windows | `%APPDATA%\bilkent-mcp\credentials` | `%LOCALAPPDATA%\bilkent-mcp\secret.key` |
+
+Both files are readable only by you, so one leaked place (a dotfiles repo, a backup, a roaming
+profile) reveals nothing. Windows and Linux have no per-app protection for secrets: a program
+running as you can read both. The program only talks to `signin.bilkent.edu.tr`,
 `stars.bilkent.edu.tr` and `mail.bilkent.edu.tr`. A rejected password or code is never retried, so
 it cannot lock your account.
 

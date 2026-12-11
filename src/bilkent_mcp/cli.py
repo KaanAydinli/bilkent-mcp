@@ -81,7 +81,7 @@ def cmd_login(args):
     login = sign_in(args)
     store.save(login)
     print(f"\nSaved the login for {login.student_id} / {login.mail} (encrypted):")
-    print(f"  {store.CREDENTIALS_PATH}\n  {store.KEY_PATH}")
+    print(f"  {store.describe()}")
     print("\nTo use it from Claude Code (once):")
     print("  claude mcp add bilkent -s user -- bilkent-mcp serve")
 

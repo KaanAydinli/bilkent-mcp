@@ -1,11 +1,20 @@
-"""Reads the login that the `webmail` terminal reader saved with "Remember me".
+"""Reads the login that the `webmail` terminal reader saved with "Remember me" (read-only).
 
-Format (written by webmail's src/store.rs, read-only here):
-- ~/.local/share/webmail/secret.key : 32 random bytes
-- ~/.config/webmail/credentials     : b"WEBMAIL1" || nonce(24) || XChaCha20-Poly1305(email \\0 password),
-                                      associated data b"webmail credentials v1"
+webmail keeps MAGIC || nonce(24) || XChaCha20-Poly1305(email \\0 password) in a file and the 32-byte
+key apart from it:
+
+| OS      | ciphertext                                    | key                                 |
+| ------- | --------------------------------------------- | ----------------------------------- |
+| Linux   | ~/.config/webmail/credentials                 | ~/.local/share/webmail/secret.key   |
+| Windows | %APPDATA%\\webmail\\credentials               | %LOCALAPPDATA%\\webmail\\secret.key |
+| macOS   | webmail's Keychain item                       | (not read: the Keychain keeps it to webmail) |
+
+On macOS this module does not try webmail's Keychain item: that item belongs to webmail, and
+reading it from here is exactly what the Keychain is there to prevent.
 """
 
+import os
+import sys
 from pathlib import Path
 
 from nacl.bindings import crypto_aead_xchacha20poly1305_ietf_decrypt
@@ -14,12 +23,29 @@ from nacl.exceptions import CryptoError
 MAGIC = b"WEBMAIL1"
 AAD = b"webmail credentials v1"
 NONCE_LEN = 24
-KEY_PATH = Path.home() / ".local/share/webmail/secret.key"
-CREDENTIALS_PATH = Path.home() / ".config/webmail/credentials"
 
 
-def load(key_path=KEY_PATH, credentials_path=CREDENTIALS_PATH):
-    """(email, password) from webmail's saved login, or None when nothing is saved."""
+def default_paths(platform=sys.platform):
+    """(key file, credentials file) of webmail on this OS, or None where the key is not a file."""
+    home = Path.home()
+    if platform == "darwin":
+        return None
+    if platform == "win32":
+        roaming = Path(os.environ.get("APPDATA") or home / "AppData/Roaming")
+        local = Path(os.environ.get("LOCALAPPDATA") or home / "AppData/Local")
+        return local / "webmail/secret.key", roaming / "webmail/credentials"
+    xdg = lambda name, default: Path(os.environ[name]) if os.path.isabs(os.environ.get(name, "")) else home / default
+    return (xdg("XDG_DATA_HOME", ".local/share") / "webmail/secret.key",
+            xdg("XDG_CONFIG_HOME", ".config") / "webmail/credentials")
+
+
+def load(key_path=None, credentials_path=None):
+    """(email, password) from webmail's saved login, or None when nothing is saved (or on macOS)."""
+    if key_path is None or credentials_path is None:
+        paths = default_paths()
+        if paths is None:
+            return None
+        key_path, credentials_path = paths
     try:
         data = credentials_path.read_bytes()
     except FileNotFoundError:

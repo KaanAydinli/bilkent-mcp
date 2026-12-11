@@ -13,6 +13,7 @@ dependencies = [
     "beautifulsoup4>=4.12,<5",
     "pynacl>=1.5,<2",
     "mcp>=1.10,<2",
+    "keyring>=25,<26; sys_platform == 'darwin'",
 ]
 
 [project.scripts]

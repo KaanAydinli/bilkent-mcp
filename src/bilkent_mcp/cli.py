@@ -82,6 +82,8 @@ def cmd_login(args):
     store.save(login)
     print(f"\nSaved the login for {login.student_id} / {login.mail} (encrypted):")
     print(f"  {store.CREDENTIALS_PATH}\n  {store.KEY_PATH}")
+    print("\nTo use it from Claude Code (once):")
+    print("  claude mcp add bilkent -s user -- bilkent-mcp serve")
 
 
 def cmd_logout(args):
@@ -94,7 +96,10 @@ def cmd_serve(args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="bilkent-mcp", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(
+        prog="bilkent-mcp",
+        description="Bilkent SRS and mail from the terminal and as an MCP server for Claude Code.",
+        epilog="Start with: bilkent-mcp login --id <student-id> --mail <address>@ug.bilkent.edu.tr")
     sub = parser.add_subparsers(dest="command", required=True)
     for name, fn, text in (
         ("login", cmd_login, "sign in to SRS with the emailed code, print the CGPA, save the login"),
@@ -122,6 +127,9 @@ def main(argv=None):
         return 1
     except (RuntimeError, OSError) as exc:
         print(f"\nStopped: {exc}", file=sys.stderr)
+        return 1
+    except EOFError:
+        print("\nStopped: no terminal to ask in. Run this command yourself in a terminal.", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         print("\nCancelled.", file=sys.stderr)

@@ -105,8 +105,26 @@ class ServerTests(unittest.TestCase):
     def test_tools_are_registered(self):
         from bilkent_mcp.server import mcp
         names = {t.name for t in asyncio.run(mcp.list_tools())}
-        self.assertEqual(names, {"srs_profile", "srs_page", "mail_folders", "mail_recent",
-                                 "mail_search", "mail_read"})
+        self.assertEqual(names, {"bilkent_status", "srs_profile", "srs_page", "mail_folders",
+                                 "mail_recent", "mail_search", "mail_read"})
+
+    def test_status_without_login_gives_the_command(self):
+        from bilkent_mcp import server
+        with patch.object(store, "load", return_value=None):
+            status = server.bilkent_status()
+        self.assertFalse(status["logged_in"])
+        self.assertIn(" login --id <student-id> --mail ", status["login_command"])
+        with patch.object(store, "load", return_value=SAVED):
+            status = server.bilkent_status()
+        self.assertEqual((status["student_id"], status["mail"]), (SAVED.student_id, SAVED.mail))
+        self.assertNotIn("saved-srs", str(status))
+        self.assertNotIn("saved-mail", str(status))
+
+    def test_login_without_terminal_stops_cleanly(self):
+        with patch.object(store, "load", return_value=None), \
+                patch.object(cli.webmail_login, "load", return_value=None), \
+                patch("builtins.input", side_effect=EOFError):
+            self.assertEqual(cli.main(["check"]), 1)
 
 
 if __name__ == "__main__":

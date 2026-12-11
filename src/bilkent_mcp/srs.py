@@ -172,6 +172,10 @@ def describe(soup, url):
     return "\n".join(lines)
 
 
+class SessionExpired(RuntimeError):
+    pass
+
+
 class FlowError(RuntimeError):
     def __init__(self, message, soup=None, url=""):
         super().__init__(message)
@@ -317,8 +321,39 @@ class Srs:
     def read(self, path):
         response = request(self.session, "GET", urljoin(START_URL, path))
         if not self.signed_in(response):
-            raise RuntimeError("The SRS session has expired; sign in again.")
+            raise SessionExpired("The SRS session has expired; sign in again.")
         return response.text
 
     def profile(self):
         return parse_profile(self.read(PROFILE_PATH))
+
+    def page(self, name):
+        """Visible text of one of the read-only PAGES, tables as `a | b | c` rows."""
+        return page_text(self.read(PAGES[name]))
+
+
+# Read-only SRS pages an agent may read. A fixed list on purpose: some SRS GET URLs act.
+PAGES = {
+    "courses": "ajax/home.php",
+    "exams": "ajax/exam/index.php",
+    "weekly_schedule": "/srs-v2/schedule/index/weekly",
+}
+MAX_PAGE_CHARS = 30000
+
+
+def page_text(html):
+    soup = BeautifulSoup(html, "html.parser")
+    for node in soup.select("script, style, noscript, button, input, select, nav, header, footer"):
+        node.decompose()
+    for table in reversed(soup.find_all("table")):  # innermost first
+        rows = []
+        for row in table.find_all("tr"):
+            if row.find_parent("table") is not table:
+                continue
+            cells = [text(c) for c in row.find_all(["td", "th"], recursive=False)]
+            if any(cells):
+                rows.append(" | ".join(cells))
+        table.replace_with(soup.new_string("\n" + "\n".join(rows) + "\n"))
+    lines = [" ".join(line.split()) for line in soup.get_text("\n").splitlines()]
+    out = "\n".join(line for line in lines if line)
+    return out[:MAX_PAGE_CHARS] + ("\n[... truncated]" if len(out) > MAX_PAGE_CHARS else "")

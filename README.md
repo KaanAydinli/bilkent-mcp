@@ -52,7 +52,7 @@ The login is encrypted with XChaCha20-Poly1305 and the key is kept apart from it
 
 | OS | Encrypted login | Key |
 | -- | --------------- | --- |
-| macOS | `~/Library/Application Support/bilkent-mcp/credentials` | Keychain (other apps get a prompt) |
+| macOS | `~/Library/Application Support/bilkent-mcp/credentials` | Keychain (apps other than Python get a prompt) |
 | Linux | `~/.config/bilkent-mcp/credentials` | `~/.local/share/bilkent-mcp/secret.key` |
 | Windows | `%APPDATA%\bilkent-mcp\credentials` | `%LOCALAPPDATA%\bilkent-mcp\secret.key` |
 

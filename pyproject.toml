@@ -5,8 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bilkent-mcp"
 version = "0.1.0"
-description = "Browserless Bilkent SRS sign-in with the emailed code"
+description = "Bilkent SRS and mail in Claude Code (local MCP server)"
 requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
 dependencies = [
     "requests>=2.32,<3",
     "beautifulsoup4>=4.12,<5",
